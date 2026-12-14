@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#17110d);--ink:light-dark(#22180f,#f1e7d8);--mute:light-dark(#6d5e50,#b4a28d);--line:light-dark(#e6dccd,#3a2c22);--wal:#3b2a20;--birch:light-dark(#f3e9d8,#2a1f18);--acc:#f26b1d;--bad:light-dark(#c0341d,#ff7d62);--ok:light-dark(#2f6b3a,#8fd19a);--in:light-dark(#e2efdf,#1d2b1d);--out:light-dark(#fbe1d0,#3a2216)}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body:not(.gestor) .sogestor{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 .band{padding:16px max(4vw,14px) 40px}.wrap{max-width:900px;margin:0 auto}
@@ -128,7 +128,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
 </section>
 
 <section class="view" id="v-obras">
-  <button class="btn p" id="novaObra" type="button" style="width:100%;margin-bottom:16px">+ Nova obra / centro de custo</button>
+  <button class="btn p sogestor" id="novaObra" type="button" style="width:100%;margin-bottom:16px">+ Nova obra / centro de custo</button>
   <div id="obrasL"></div>
 </section>
 
@@ -161,7 +161,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn p" id="cBaixar" type="button">Baixar CSV</button><button class="btn" id="cDrive" type="button">Salvar no Drive</button><button class="btn" id="cCopiar" type="button">Copiar CSV</button></div>
     <p class="mute" id="cInfo"></p>
   </div>
-  <div class="card">
+  <div class="card sogestor">
     <h2>Asana</h2>
     <p class="mute" id="aStatus">Usa o token do Asana configurado no script. Nada é enviado sem clicar.</p>
     <div class="grid">
@@ -274,8 +274,9 @@ const NO_GOOGLE=!(window.google&&google.script&&google.script.run);
 const call=(fn,...a)=>NO_GOOGLE?fetch(window.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,pin:PIN,args:a})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.erro);return j.data})
   :new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](PIN,...a));
 const errMsg=e=>(e&&e.message)||String(e);
-function aplicar(d){if(!d)return;S={itens:d.itens||[],movs:d.movs||[],obras:d.obras||[],sobras:d.sobras||[],cfg:d.cfg||{},foco:S.foco};
-  $("#status").textContent="Sincronizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(QUEM?" · "+QUEM:"");render()}
+let PAPEL="estoque";
+function aplicar(d){if(!d)return;if(d.papel){PAPEL=d.papel;document.body.classList.toggle("gestor",PAPEL==="gestor")}S={itens:d.itens||[],movs:d.movs||[],obras:d.obras||[],sobras:d.sobras||[],cfg:d.cfg||{},foco:S.foco};
+  $("#status").textContent="Sincronizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(QUEM?" · "+QUEM:"")+(PAPEL==="gestor"?" · gestão":"");render()}
 let fila=Promise.resolve();
 async function carregar(){try{await fila;aplicar(await call("tudo"))}catch(e){const m=errMsg(e);if(/PIN/i.test(m))pedirLogin(m);else $("#status").textContent="Sem conexão com a planilha: "+m}}
 function put(col,obj){const i=S[col].findIndex(x=>x.id===obj.id);if(i>=0)S[col][i]=obj;else S[col].push(obj);render();
@@ -424,12 +425,12 @@ $("#cam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
 
 // ---- obras ----
 function consumo(oid){const by={};for(const x of S.movs)if(x.tipo==="saida"&&x.obra===oid){const b=by[x.item]||(by[x.item]={q:0,v:0});b.q+=+x.qtd;b.v+=x.valor||0}return by}
-function rObras(){if(!S.obras.length){$("#obrasL").innerHTML='<div class="empty">Cadastre aqui as obras em andamento. Toda saída de material vai para uma obra.</div>';return}
+function rObras(){if(!S.obras.length){$("#obrasL").innerHTML=(PAPEL==="gestor"?'<div class="empty">Cadastre aqui as obras em andamento. Toda saída de material vai para uma obra.</div>':'<div class="empty">Nenhuma obra cadastrada ainda. As obras e centros de custo são cadastrados pela gestão.</div>');return}
   $("#obrasL").innerHTML=[...S.obras].sort((a,b)=>(sim(a.fechada)?1:0)-(sim(b.fechada)?1:0)||String(a.nome).localeCompare(b.nome)).map(o=>{const by=consumo(o.id),ks=Object.keys(by),tot=ks.reduce((a,k)=>a+by[k].v,0),sb=S.sobras.filter(s=>s.obra===o.id).length;
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0">${esc(o.nome)}</h2><span class="tagc">${o.tipo==="cc"?"Centro de custo":"Obra"}</span>${sim(o.fechada)?'<span class="tagc">encerrada</span>':''}<span class="mute">${esc(o.cli||"")}</span></div><div style="font:700 28px/1 'Barlow Condensed'">${brl(tot)}</div></div>
     ${ks.length?`<div class="scroll"><table style="margin-top:10px"><thead><tr><th>Material consumido</th><th class="num">Qtd</th><th class="num">Valor</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(itemN(k)?.nome||"(excluído)")}</td><td class="num">${fmt(by[k].q)} ${esc(itemN(k)?.un||"")}</td><td class="num">${brl(by[k].v)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="mute">Nenhuma saída lançada para esta obra.</p>'}
-    <p class="mute">${sb} sobra(s) gerada(s) nesta obra.</p><button class="lnk" data-asana="${esc(o.id)}">Enviar resumo ao Asana</button> · <button class="lnk" data-fecha="${esc(o.id)}">${sim(o.fechada)?"Reabrir":"Encerrar"}</button></div>`}).join("")}
-$("#novaObra").onclick=()=>{$("#fObra").reset();abrir("#mObraD")};
+    <p class="mute">${sb} sobra(s) gerada(s) nesta obra.</p><span class="sogestor"><button class="lnk" data-asana="${esc(o.id)}">Enviar resumo ao Asana</button> · <button class="lnk" data-fecha="${esc(o.id)}">${sim(o.fechada)?"Reabrir":"Encerrar"}</button></span></div>`}).join("")}
+$("#novaObra").onclick=()=>{if(PAPEL!=="gestor")return;$("#fObra").reset();abrir("#mObraD")};
 $("#fObra").onsubmit=e=>{e.preventDefault();put("obras",{id:uid(),nome:$("#oNome").value.trim(),cli:$("#oCli").value.trim(),tipo:$("#oTipo").value,fechada:false,asana:""});fechar("#mObraD");toast("Obra criada")};
 $("#obrasL").onclick=e=>{const t=e.target;if(t.dataset.fecha){const o=S.obras.find(x=>x.id===t.dataset.fecha);put("obras",{...o,fechada:!sim(o.fechada)})}if(t.dataset.asana)resumoAsana(t.dataset.asana)};
 
