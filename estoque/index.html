@@ -96,7 +96,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
 </section>
 
 <section class="view" id="v-escolher">
-  <input id="pBusca" type="search" placeholder="Buscar produto…" aria-label="Buscar produto">
+  <input id="pBusca" type="search" placeholder="Digite o nome (ex.: Itapuã 18)" aria-label="Buscar produto" autocomplete="off">
   <div class="chips" id="pCats"></div>
   <div class="itens" id="pLista"></div>
   <p><button class="btn" id="pNovo" type="button" style="width:100%;margin-top:12px">+ Produto novo (sem código de barras)</button></p>
@@ -191,7 +191,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
   <div style="grid-column:1/-1"><label for="bQtd">Quantidade</label><div class="qty" style="margin-top:4px"><button type="button" data-d="-1" aria-label="Menos um">−</button><input id="bQtd" type="number" step="any" min="0.0001" inputmode="decimal" required><button type="button" data-d="1" aria-label="Mais um">+</button></div></div>
   <label style="grid-column:1/-1" id="bObraW"><span id="bObraT">Para qual obra</span><select id="bObra"></select></label>
   <label style="grid-column:1/-1" id="bCaisW"><span id="bCaisT">Cais</span><select id="bCais"><option value="">— sem cais —</option><option>Cais 1</option><option>Cais 2</option><option>Cais 3</option></select></label>
-  <label class="ck" style="grid-column:1/-1" id="bEtqW"><input type="checkbox" id="bEtq"><span>Imprimir etiquetas com código de barras<br><span class="mute">uma por unidade, com o código e a obra de destino</span></span></label>
+  <label class="ck" style="grid-column:1/-1" id="bEtqW"><input type="checkbox" id="bEtq"><span>Emitir etiquetas (uma por placa)<br><span class="mute">desmarque para só dar entrada, sem etiqueta</span></span></label>
   <label id="bCustoW">Valor unitário (R$, opcional)<input id="bCusto" type="number" step="0.01" min="0" inputmode="decimal"></label>
   <label id="bDocW">Nota fiscal (opcional)<input id="bDoc"></label>
   <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:10px"><button class="btn" type="button" data-close style="min-height:64px">Cancelar</button><button class="btn p big-ok" type="submit">Registrar</button></div>
@@ -304,7 +304,7 @@ function go(v){vista=v;for(const x of VIEWS)$("#v-"+x).classList.toggle("on",x==
   $("#vTitle").textContent=v==="escolher"?(modo==="entrada"?"Entrada":"Saída")+": escolha o produto":TIT[v]||"";window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-modo],[data-close]");if(!t)return;
   if(t.dataset.close!==undefined){t.closest(".modal").classList.remove("on");return}
-  if(t.dataset.modo){modo=t.dataset.modo;$("#pBusca").value="";rEscolher();go("escolher");return}
+  if(t.dataset.modo){modo=t.dataset.modo;$("#pBusca").value="";rEscolher();go("escolher");setTimeout(()=>$("#pBusca").focus(),80);return}
   go(t.dataset.go)});
 $("#voltar").onclick=()=>go("inicio");
 const abrir=id=>$(id).classList.add("on"),fechar=id=>$(id).classList.remove("on");
@@ -322,12 +322,12 @@ $("#ultimos").onclick=e=>{const id=e.target.dataset.dm;if(!id)return;if(e.target
 // ---- escolher produto (entrada/saída sem código) ----
 const card=(i,acts)=>{const r=SAL[i.id]||{q:0,cm:0},min=+i.min||0,lo=r.q<min,pct=min?Math.min(100,r.q/(min*2)*100):(r.q>0?100:0);
   return `<div><span class="tagc">${esc(curta(catOf(i)))}</span>${lo?'<span class="tagc low">repor</span>':''}<br><b>${esc(i.nome)}</b>${i.local?'<br><span class="mute">'+esc(i.local)+'</span>':''}</div><div class="q">${fmt(r.q)} <small>${esc(i.un)}</small></div><div class="meter"><i class="${lo?"low":""}" style="width:${Math.max(2,pct)}%"></i></div>${acts||""}`};
-const filtra=(q,c)=>S.itens.filter(i=>(!c||catOf(i)===c)&&(!q||(i.nome+" "+(i.cod||"")+" "+(i.forn||"")).toLowerCase().includes(q))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+const sem=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),filtra=(q,c)=>{const w=sem(q).split(/[^a-z0-9]+/).filter(Boolean);return S.itens.filter(i=>{if(c&&catOf(i)!==c)return false;const h=sem(i.nome+" "+(i.cod||"")+" "+(i.forn||"")+" "+catOf(i)).split(/[^a-z0-9]+/);return w.every(x=>h.some(p=>p.startsWith(x)))}).sort((a,b)=>String(a.nome).localeCompare(b.nome))};
 function rEscolher(){chips($("#pCats"),pCat,true);const L=filtra($("#pBusca").value.toLowerCase(),pCat);
-  $("#pLista").innerHTML=L.map(i=>`<button type="button" class="item" data-p="${esc(i.id)}">${card(i)}</button>`).join("")||'<div class="empty">Nenhum produto. Use + Produto novo.</div>'}
+  $("#pLista").innerHTML=L.map(i=>`<button type="button" class="item" data-p="${esc(i.id)}">${card(i)}</button>`).join("")||'<div class="empty">Nenhuma chapa ou produto com esse nome. Toque em + Produto novo para cadastrar.</div>'}
 $("#pBusca").oninput=rEscolher;$("#pCats").onclick=e=>{if(e.target.dataset.c===undefined)return;pCat=e.target.dataset.c;rEscolher()};
 $("#pLista").onclick=e=>{const b=e.target.closest("[data-p]");if(b){bTipo=modo;abrirBip(itemN(b.dataset.p))}};
-$("#pNovo").onclick=()=>vincular("");
+$("#pNovo").onclick=()=>{const t=$("#pBusca").value.trim();vincular("");if(t)$("#vNome").value=t};
 
 // ---- estoque ----
 function rLista(){chips($("#eCats"),eCat,true);
