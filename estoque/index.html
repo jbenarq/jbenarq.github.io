@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estoque da marcenaria</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3b2a20">
+<script>window.API_URL="https://script.google.com/macros/s/AKfycbwwfMnhe0tPjY3ylYQLV7WHFsBOlPG5Hlqz_CCszLgcIGsTwxXZkRgnKcYtA17_QQUKmA/exec"</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17110d);--ink:light-dark(#22180f,#f1e7d8);--mute:light-dark(#6d5e50,#b4a28d);--line:light-dark(#e6dccd,#3a2c22);--wal:#3b2a20;--birch:light-dark(#f3e9d8,#2a1f18);--acc:#f26b1d;--bad:light-dark(#c0341d,#ff7d62);--ok:light-dark(#2f6b3a,#8fd19a);--in:light-dark(#e2efdf,#1d2b1d);--out:light-dark(#fbe1d0,#3a2216)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.band{padding:16px max(4vw,14px) 40px}.wrap{max-width:900px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn:focus-visible,input:focus-visible,select:focus-visible,.tile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:52px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{margin-top:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.mute{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+.top{background:var(--wal);color:#f6ead8;position:relative;padding:16px max(4vw,14px) 22px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#c9a46e 0 3px,#b38955 3px 5px,#d9b985 5px 11px,#a77c49 11px 12px)}
+.top h1{font-size:clamp(28px,6vw,40px)}.top .mute{color:#d7c3a6}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpi b{display:block;font:700 clamp(22px,4vw,30px)/1 "Barlow Condensed",sans-serif;color:#fff}.kpi b.al{color:var(--acc)}.kpi span{font-size:12px;color:#d7c3a6}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.topnav{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(4vw,14px)}.topnav b{font:700 22px/1.1 "Barlow Condensed",sans-serif}.topnav .btn{flex:none;white-space:nowrap}
+.view{display:none}.view.on{display:block}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:132px;padding:16px;border-radius:18px;border:0;background:var(--birch);color:var(--ink);text-align:left;cursor:pointer;font:inherit;width:100%}
+.tile svg{width:42px;height:42px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+.tile b{font:700 26px/1.05 "Barlow Condensed",sans-serif}.tile span{font-size:14px;color:var(--mute)}
+.tile.big{background:var(--acc);color:#fff;min-height:180px}.tile.big b{font-size:38px}.tile.big span{color:#fff;opacity:.9;font-size:16px}.tile.big svg{width:56px;height:56px}
+.tile.ent{background:var(--in)}.tile.sai{background:var(--out)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin:8px 0}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}.chip[aria-pressed=true]{background:var(--wal);color:#fff;border-color:var(--wal)}
+.tagc{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--birch);color:var(--mute);margin-right:6px}.tagc.low{background:var(--bad);color:#fff}
+.itens{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:76px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;font:inherit;color:inherit}
+.item b{font-size:18px;font-weight:600}.item .q{font:700 26px/1 "Barlow Condensed",sans-serif;white-space:nowrap;text-align:right}.item .q small{font:500 14px Barlow;color:var(--mute)}
+.meter{grid-column:1/-1;height:6px;background:var(--birch);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ok)}.meter i.low{background:var(--bad)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.acts .btn{min-height:40px;padding:0 14px;font-size:15px}
+.lnk{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;padding:6px 0;min-height:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;background:var(--bg)}.card h2{font-size:26px;margin-bottom:12px}
+.empty{padding:24px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
+.lanc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.lanc .sig{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:700 22px "Barlow Condensed"}.sig.entrada{background:var(--in);color:var(--ok)}.sig.saida{background:var(--out);color:var(--acc)}.sig.ajuste{background:var(--birch)}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:40;padding:0}.modal.on{display:flex}.modal>form,.modal>div{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:min(620px,100vw);max-height:94vh;overflow:auto}
+@media(min-width:700px){.modal{align-items:center}.modal>form,.modal>div{border-radius:20px}}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg button{min-height:56px;border:0;background:none;font-weight:700;font-size:18px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--wal);color:#fff}
+.seg button[data-t=entrada][aria-pressed=true]{background:var(--ok);color:#fff}.seg button[data-t=saida][aria-pressed=true]{background:var(--acc)}
+.qty{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}.qty button{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--birch);font:700 30px "Barlow Condensed";cursor:pointer}.qty input{min-height:64px;font:700 32px "Barlow Condensed";text-align:center;margin:0}
+.big-ok{width:100%;min-height:64px;font-size:22px;border-radius:14px}
+.ck{display:flex;gap:12px;align-items:center;min-height:52px;color:var(--ink);font-size:16px;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer}.ck>input{width:24px;min-height:24px;margin:0;flex:none;accent-color:var(--acc)}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--wal);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:60;max-width:92vw;font-size:17px}
+.scbox{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}.scbox video{width:100%;height:100%;object-fit:cover;display:block}.scline{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+#saida{min-height:120px;font:13px ui-monospace,monospace;margin-top:10px;display:none}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Estoque da marcenaria</h1>
+  <p class="mute" id="status" style="margin:2px 0 0">Carregando…</p>
+  <div class="kpis">
+    <div class="kpi"><b id="kItens">–</b><span>produtos</span></div>
+    <div class="kpi"><b id="kValor">–</b><span>valor em estoque</span></div>
+    <div class="kpi"><b id="kAlerta" class="al">–</b><span>abaixo do mínimo</span></div>
+    <div class="kpi"><b id="kSobras">–</b><span>sobras</span></div>
+  </div>
+</div></header>
+<nav class="topnav" id="topnav" hidden><button class="btn" id="voltar" type="button">← Início</button><b id="vTitle"></b></nav>
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-inicio">
+  <button class="tile big" type="button" id="bipar"><svg viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/><path d="M2 3h4M18 3h4M2 21h4M18 21h4" /></svg><b>Bipar produto</b><span>Aponte a câmera para o código de barras</span></button>
+  <div class="tiles">
+    <button class="tile ent" type="button" data-modo="entrada"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg><b>Entrada</b><span>Chegou material</span></button>
+    <button class="tile sai" type="button" data-modo="saida"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 17v3h16v-3"/></svg><b>Saída</b><span>Material para obra</span></button>
+    <button class="tile" type="button" data-go="sobras"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="8" rx="1"/><rect x="16" y="4" width="5" height="8" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg><b>Sobras</b><span>Guardar ou usar retalho</span></button>
+    <button class="tile" type="button" data-go="estoque"><svg viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 9h16M4 15h16"/></svg><b>Estoque</b><span>Ver saldos</span></button>
+    <button class="tile" type="button" data-go="etiquetas"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><b>Etiquetas</b><span>Imprimir na Zebra</span></button>
+    <button class="tile" type="button" data-go="obras"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg><b>Obras</b><span>Consumo por obra</span></button>
+  </div>
+  <label>Leitor de código ou digitação<input id="scan" placeholder="Código + Enter" aria-label="Código de barras" autocomplete="off" enterkeyhint="go"></label>
+  <h2 style="font-size:26px;margin:24px 0 4px">Últimos lançamentos</h2>
+  <div id="ultimos"></div>
+  <p style="margin-top:24px"><button class="lnk" type="button" data-go="gestao">Asana, Conta Azul e configurações →</button></p>
+</section>
+
+<section class="view" id="v-escolher">
+  <input id="pBusca" type="search" placeholder="Buscar produto…" aria-label="Buscar produto">
+  <div class="chips" id="pCats"></div>
+  <div class="itens" id="pLista"></div>
+  <p><button class="btn" id="pNovo" type="button" style="width:100%;margin-top:12px">+ Produto novo (sem código de barras)</button></p>
+</section>
+
+<section class="view" id="v-estoque">
+  <input id="busca" type="search" placeholder="Buscar produto, código, fornecedor…" aria-label="Buscar">
+  <div class="chips" id="eCats"></div>
+  <div class="itens" id="lista"></div>
+  <p><button class="btn" id="novoItem" type="button" style="width:100%;margin-top:12px">+ Novo produto</button></p>
+</section>
+
+<section class="view" id="v-sobras">
+  <div class="card">
+    <h2>Guardar uma sobra</h2>
+    <form id="fSobra" class="grid">
+      <label style="grid-column:1/-1">Chapa<select id="sItem" required></select></label>
+      <label>Largura (mm)<input id="sL" type="number" min="1" inputmode="numeric" required></label>
+      <label>Comprimento (mm)<input id="sC" type="number" min="1" inputmode="numeric" required></label>
+      <label>Peças iguais<input id="sN" type="number" min="1" value="1" inputmode="numeric"></label>
+      <label>Veio da obra<select id="sObra"></select></label>
+      <label style="grid-column:1/-1">Onde está<input id="sLocal" placeholder="ex.: rack B, nível 2"></label>
+      <div style="grid-column:1/-1"><button class="btn p big-ok" type="submit">Guardar sobra</button></div>
+    </form>
+  </div>
+  <div class="grid" style="margin-bottom:12px"><input id="sBusca" type="search" placeholder="Filtrar por material…" aria-label="Filtrar sobras"><input id="sMin" type="number" inputmode="numeric" placeholder="Menor lado mínimo (mm)" aria-label="Menor lado mínimo em mm"></div>
+  <button class="btn" id="sLimpa" type="button" hidden>Mostrar todas as sobras</button>
+  <div class="scroll"><table class="stack"><thead><tr><th>Material</th><th class="num">Medida (mm)</th><th class="num">m²</th><th>Origem</th><th>Local</th><th></th></tr></thead><tbody id="tSobras"></tbody></table></div>
+</section>
+
+<section class="view" id="v-obras">
+  <button class="btn p" id="novaObra" type="button" style="width:100%;margin-bottom:16px">+ Nova obra / centro de custo</button>
+  <div id="obrasL"></div>
+</section>
+
+<section class="view" id="v-etiquetas">
+  <div class="card">
+    <p class="mute" style="margin-top:0">Marque os produtos ou sobras e gere o arquivo ZPL para a impressora Zebra. O QR da etiqueta é lido pelo botão Bipar.</p>
+    <div class="grid">
+      <label>Largura (mm)<input id="eW" type="number" min="20" value="50" inputmode="numeric"></label>
+      <label>Altura (mm)<input id="eH" type="number" min="15" value="30" inputmode="numeric"></label>
+      <label>Resolução<select id="eDpi"><option value="203">203 dpi (8 pontos/mm)</option><option value="300">300 dpi (12 pontos/mm)</option></select></label>
+      <label>Cópias de cada<input id="eN" type="number" min="1" value="1" inputmode="numeric"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center"><button class="btn p" id="eBaixar" type="button">Baixar .zpl</button><button class="btn" id="eDrive" type="button">Salvar no Drive</button><button class="btn" id="eCopiar" type="button">Copiar ZPL</button><button class="btn" id="eLimpar" type="button">Limpar</button></div>
+    <p class="mute" id="eInfo"></p>
+  </div>
+  <div class="grid" style="gap:24px">
+    <div><h2 style="font-size:24px">Produtos</h2><div id="eItens"></div></div>
+    <div><h2 style="font-size:24px">Sobras disponíveis</h2><div id="eSobras"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-gestao">
+  <div class="card">
+    <h2>Conta Azul</h2>
+    <p class="mute">CSV com data, centro de custo, produto, categoria do Conta Azul (7 CUSTO MARCENARIA), quantidade e valor.</p>
+    <div class="grid">
+      <label>De<input id="cDe" type="date"></label><label>Até<input id="cAte" type="date"></label>
+      <label>Tipo<select id="cTipo"><option value="saida">Saídas por obra</option><option value="entrada">Entradas (compras)</option><option value="todas">Todas</option></select></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn p" id="cBaixar" type="button">Baixar CSV</button><button class="btn" id="cDrive" type="button">Salvar no Drive</button><button class="btn" id="cCopiar" type="button">Copiar CSV</button></div>
+    <p class="mute" id="cInfo"></p>
+  </div>
+  <div class="card">
+    <h2>Asana</h2>
+    <p class="mute" id="aStatus">Usa o token do Asana configurado no script. Nada é enviado sem clicar.</p>
+    <div class="grid">
+      <label>Projeto para compras<select id="aProj"><option value="">Carregue os projetos…</option></select></label>
+      <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><button class="btn" id="aLoad" type="button">Carregar projetos</button><button class="btn" id="aImport" type="button">Importar obras do Asana</button></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn p" id="aCompra" type="button">Criar tarefa de compra (abaixo do mínimo)</button></div>
+  </div>
+  <textarea id="saida" readonly aria-label="Conteúdo para copiar"></textarea>
+  <div class="card"><h2>Este aparelho</h2><p class="mute" id="quemInfo"></p><button class="btn" id="sair" type="button">Trocar usuário / PIN</button></div>
+</section>
+
+</div></main>
+
+<div class="modal" id="mLogin"><form id="fLogin" class="grid">
+  <h2 style="grid-column:1/-1;font-size:30px">Entrar no estoque</h2>
+  <label style="grid-column:1/-1">Seu nome<input id="lNome" required autocomplete="name" placeholder="ex.: João (estoque)"></label>
+  <label style="grid-column:1/-1">PIN da marcenaria<input id="lPin" required type="password" inputmode="numeric" autocomplete="current-password"></label>
+  <p class="mute" id="lErro" style="grid-column:1/-1;margin:0"></p>
+  <div style="grid-column:1/-1"><button class="btn p big-ok" type="submit">Entrar</button></div>
+</form></div>
+
+<div class="modal" id="mBip"><form id="fBip" class="grid">
+  <h2 style="grid-column:1/-1;font-size:30px" id="bNome"></h2>
+  <p class="mute" style="grid-column:1/-1;margin:0;font-size:16px" id="bInfo"></p>
+  <div class="seg" id="bTipo" style="grid-column:1/-1"><button type="button" data-t="entrada">↓ Entrada</button><button type="button" data-t="saida">↑ Saída</button></div>
+  <div style="grid-column:1/-1"><label for="bQtd">Quantidade</label><div class="qty" style="margin-top:4px"><button type="button" data-d="-1" aria-label="Menos um">−</button><input id="bQtd" type="number" step="any" min="0.0001" inputmode="decimal" required><button type="button" data-d="1" aria-label="Mais um">+</button></div></div>
+  <label style="grid-column:1/-1" id="bObraW">Para qual obra<select id="bObra"></select></label>
+  <label id="bCustoW">Valor unitário (R$, opcional)<input id="bCusto" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  <label id="bDocW">Nota fiscal (opcional)<input id="bDoc"></label>
+  <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:10px"><button class="btn" type="button" data-close style="min-height:64px">Cancelar</button><button class="btn p big-ok" type="submit">Registrar</button></div>
+</form></div>
+
+<div class="modal" id="mVinc"><form id="fVinc" class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px" id="vTit">Código novo</h2>
+  <p class="mute" style="grid-column:1/-1;margin:0" id="vTxt"></p>
+  <label style="grid-column:1/-1" id="vItemW">Este produto é<select id="vItem"></select></label>
+  <label style="grid-column:1/-1" class="vNovo">Nome do produto<input id="vNome" placeholder="ex.: Dobradiça 35mm reta com amortecedor"></label>
+  <div style="grid-column:1/-1" class="vNovo"><span class="mute">Categoria</span><div class="chips" id="vCats" style="flex-wrap:wrap"></div></div>
+  <label class="vNovo">Unidade<select id="vUn"><option>un</option><option>par</option><option>chapa</option><option>m</option><option>rolo</option><option>kg</option><option>L</option><option>cx</option></select></label>
+  <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:10px"><button class="btn" type="button" data-close style="min-height:64px">Cancelar</button><button class="btn p big-ok" type="submit">Continuar</button></div>
+</form></div>
+
+<div class="modal" id="mItem"><form id="fItem" class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px" id="dItemT">Novo produto</h2>
+  <label style="grid-column:1/-1">Nome<input id="iNome" required placeholder="ex.: MDF 18mm Branco TX 2F"></label>
+  <label>Categoria<select id="iCat"></select></label>
+  <label>Unidade<select id="iUn"><option>un</option><option>par</option><option>chapa</option><option>m</option><option>rolo</option><option>kg</option><option>L</option><option>cx</option></select></label>
+  <label>Estoque mínimo<input id="iMin" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
+  <label>Código de barras / SKU<input id="iCod"></label>
+  <label>Local<input id="iLocal" placeholder="ex.: prateleira A3"></label>
+  <label>Fornecedor<input id="iForn"></label>
+  <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between"><button class="btn" type="button" data-close>Cancelar</button><span style="display:flex;gap:8px"><button class="btn" id="iDel" type="button" hidden>Excluir</button><button class="btn p" type="submit">Salvar</button></span></div>
+</form></div>
+
+<div class="modal" id="mObraD"><form id="fObra" class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px">Obra / centro de custo</h2>
+  <label style="grid-column:1/-1">Nome<input id="oNome" required placeholder="ex.: GSP"></label>
+  <label>Cliente<input id="oCli"></label>
+  <label>Tipo<select id="oTipo"><option value="obra">Obra</option><option value="cc">Centro de custo interno</option></select></label>
+  <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-close>Cancelar</button><button class="btn p" type="submit">Salvar</button></div>
+</form></div>
+<div class="modal" id="mScan"><div class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px">Bipar produto</h2>
+  <div class="scbox" style="grid-column:1/-1"><video id="scVid" playsinline muted autoplay></video><i class="scline"></i></div>
+  <p class="mute" id="scMsg" style="grid-column:1/-1;margin:0;font-size:16px;text-align:center"></p>
+  <label class="btn" style="display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:16px">Tirar foto<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
+  <button class="btn" type="button" id="scDig">Digitar código</button>
+  <button class="btn p big-ok" type="button" id="scFim" style="grid-column:1/-1">Fechar</button>
+</div></div>
+<div class="modal" id="mDig"><form id="fDig" class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px">Não consegui ler a foto</h2>
+  <p class="mute" style="grid-column:1/-1;margin:0;font-size:16px">Digite os números que aparecem embaixo do código de barras.</p>
+  <input id="dCod" style="grid-column:1/-1;font:700 30px 'Barlow Condensed',sans-serif;min-height:64px;text-align:center;letter-spacing:2px" inputmode="numeric" autocomplete="off" aria-label="Números do código de barras" placeholder="7891234567890">
+  <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:10px"><button class="btn" type="button" data-close style="min-height:64px">Cancelar</button><button class="btn p big-ok" type="submit">Continuar</button></div>
+  <p class="mute" id="dDiag" style="grid-column:1/-1;margin:0;font-size:12px"></p>
+  <p class="mute" style="grid-column:1/-1;margin:0">Dica para a próxima foto: código na horizontal, ocupando boa parte da tela, sem reflexo e com o celular parado.</p>
+</form></div>
+<div id="toast" role="status"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});</script>
+<script>
+{
+// Categorias = subcategorias de "7 CUSTO MARCENARIA" do Conta Azul (Material dividido para facilitar)
+const CATS=["Material · Chapas","Material · Ferragens","Material · Fitas de borda","Material · Colas","Material · Acabamentos","Acessório","Material de elétrica","Iluminação","Vidraçaria","Ferramental","EPI","Proteção de itens prontos","Insumo de limpeza"];
+const CA={"Material · Chapas":"7.002 Material","Material · Ferragens":"7.002 Material","Material · Fitas de borda":"7.002 Material","Material · Colas":"7.002 Material","Material · Acabamentos":"7.002 Material","Acessório":"7.026 Acessório","Material de elétrica":"7.022 Material de elétrica","Iluminação":"7.021 Iluminação","Vidraçaria":"7.023 Vidraçaria","Ferramental":"7.003 Ferramental","EPI":"7.004 EPI","Proteção de itens prontos":"7.006 Proteção de itens prontos","Insumo de limpeza":"7.028 Insumo de limpeza"};
+const LEG={"Chapas":"Material · Chapas","Ferragens":"Material · Ferragens","Fitas de borda":"Material · Fitas de borda","Colas":"Material · Colas","Acabamentos":"Material · Acabamentos","Consumíveis":"Ferramental","Outros":"Acessório"};
+const catOf=i=>LEG[i.cat]||(CATS.includes(i.cat)?i.cat:"Acessório"),curta=c=>c.replace("Material · ","");
+const ehChapa=i=>catOf(i)==="Material · Chapas";
+const COMUNS=[["MDF 15mm Branco TX 2F","Material · Chapas","chapa",4],["MDF 18mm Branco TX 2F","Material · Chapas","chapa",6],["MDF 6mm Branco 1F (fundo)","Material · Chapas","chapa",4],["MDF 18mm Cru","Material · Chapas","chapa",2],["Fita de borda 22mm Branco TX","Material · Fitas de borda","m",100],["Fita de borda 35mm Branco TX","Material · Fitas de borda","m",50],["Dobradiça 35mm reta c/ amortecedor","Material · Ferragens","par",20],["Corrediça telescópica 450mm","Material · Ferragens","par",10],["Parafuso 4,0x40 chato","Material · Ferragens","cx",2],["Puxador perfil alumínio","Material · Ferragens","m",6],["Cola de contato","Material · Colas","kg",2],["Cola PVA","Material · Colas","kg",2],["Cola hot melt (coladeira)","Material · Colas","kg",5],["Seladora","Material · Acabamentos","L",3],["Verniz PU","Material · Acabamentos","L",3],["Lixa 120","Ferramental","un",20]];
+const ABA={itens:"Itens",movs:"Movimentos",obras:"Obras",sobras:"Sobras"};
+const TIT={estoque:"Estoque",sobras:"Sobras",obras:"Obras",etiquetas:"Etiquetas",gestao:"Asana e Conta Azul",escolher:"Escolha o produto"};
+const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=n=>(+n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),fmt=n=>(+n||0).toLocaleString("pt-BR",{maximumFractionDigits:2});
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dBR=s=>s?String(s).split("-").reverse().join("/"):"";const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sim=v=>v===true||v==="TRUE"||v==="true";
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3500)};
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+let S={itens:[],movs:[],obras:[],sobras:[],cfg:{}},PIN=ls.get("est.pin")||"",QUEM=ls.get("est.nome")||"",SAL={},vista="inicio",modo="saida",pCat="",eCat="";
+let vCodigo="",vCat=CATS[0],bUlt="",bItem=null,bTipo=ls.get("est.btipo")||"saida",editId=null;
+const SEL=new Set();
+
+// ---- servidor (Google Apps Script) ----
+const NO_GOOGLE=!(window.google&&google.script&&google.script.run);
+const call=(fn,...a)=>NO_GOOGLE?fetch(window.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,pin:PIN,args:a})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.erro);return j.data})
+  :new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](PIN,...a));
+const errMsg=e=>(e&&e.message)||String(e);
+function aplicar(d){if(!d)return;S={itens:d.itens||[],movs:d.movs||[],obras:d.obras||[],sobras:d.sobras||[],cfg:d.cfg||{},foco:S.foco};
+  $("#status").textContent="Sincronizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(QUEM?" · "+QUEM:"");render()}
+let fila=Promise.resolve();
+async function carregar(){try{await fila;aplicar(await call("tudo"))}catch(e){const m=errMsg(e);if(/PIN/i.test(m))pedirLogin(m);else $("#status").textContent="Sem conexão com a planilha: "+m}}
+function put(col,obj){const i=S[col].findIndex(x=>x.id===obj.id);if(i>=0)S[col][i]=obj;else S[col].push(obj);render();
+  fila=fila.then(()=>call("salvar",ABA[col],obj)).then(aplicar).catch(e=>{toast("Não salvou: "+errMsg(e));carregar()});return fila}
+function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();
+  fila=fila.then(()=>call("excluir",ABA[col],id)).then(aplicar).catch(e=>{toast("Não excluiu: "+errMsg(e));carregar()});return fila}
+
+// ---- saldo e custo médio ----
+function calc(){const m={};for(const i of S.itens)m[i.id]={q:0,v:0,cm:0};
+  const ms=[...S.movs].sort((a,b)=>(String(a.data)+a.ts).localeCompare(String(b.data)+b.ts));
+  for(const x of ms){const r=m[x.item];if(!r)continue;const q=+x.qtd||0;
+    if(x.tipo==="entrada"){const c=+x.custo||r.cm;r.v+=q*c;r.q+=q;r.cm=r.q>0?r.v/r.q:c}
+    else if(x.tipo==="saida"){x.valor=q*r.cm;r.q-=q;r.v=r.q*r.cm}
+    else{r.q+=q;r.v=r.q*r.cm}}
+  return m}
+const obraN=id=>S.obras.find(o=>o.id===id)?.nome||"",itemN=id=>S.itens.find(i=>i.id===id);
+const obrasAbertas=()=>S.obras.filter(o=>!sim(o.fechada)).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+function render(){SAL=calc();const low=S.itens.filter(i=>(SAL[i.id]?.q||0)<(+i.min||0));
+  $("#kItens").textContent=S.itens.length;$("#kValor").textContent=brl(Object.values(SAL).reduce((a,r)=>a+Math.max(0,r.v),0));
+  $("#kAlerta").textContent=low.length;$("#kSobras").textContent=S.sobras.filter(s=>!sim(s.usada)).reduce((a,s)=>a+(+s.n||1),0);
+  rUltimos();rEscolher();rLista();rSelects();rObras();rSobras();rEtiq()}
+
+// ---- navegação ----
+const VIEWS=["inicio","escolher","estoque","sobras","obras","etiquetas","gestao"];
+function go(v){vista=v;for(const x of VIEWS)$("#v-"+x).classList.toggle("on",x===v);$("#topnav").hidden=v==="inicio";
+  $("#vTitle").textContent=v==="escolher"?(modo==="entrada"?"Entrada":"Saída")+": escolha o produto":TIT[v]||"";window.scrollTo(0,0)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-modo],[data-close]");if(!t)return;
+  if(t.dataset.close!==undefined){t.closest(".modal").classList.remove("on");return}
+  if(t.dataset.modo){modo=t.dataset.modo;$("#pBusca").value="";rEscolher();go("escolher");return}
+  go(t.dataset.go)});
+$("#voltar").onclick=()=>go("inicio");
+const abrir=id=>$(id).classList.add("on"),fechar=id=>$(id).classList.remove("on");
+
+// ---- chips de categoria ----
+function chips(el,sel,todos){const usados=CATS.filter(c=>S.itens.some(i=>catOf(i)===c));
+  el.innerHTML=(todos?`<button type="button" class="chip" data-c="" aria-pressed="${!sel}">Todos</button>`:"")+(todos?usados:CATS).map(c=>`<button type="button" class="chip" data-c="${esc(c)}" aria-pressed="${sel===c}">${esc(curta(c))}</button>`).join("")}
+
+// ---- início: últimos lançamentos ----
+function rUltimos(){const L=[...S.movs].sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).slice(0,15);
+  $("#ultimos").innerHTML=L.map(x=>{const i=itemN(x.item);const s={entrada:"+",saida:"−",ajuste:"±"}[x.tipo]||"";
+    return `<div class="lanc"><div class="sig ${esc(x.tipo)}">${s}</div><div><b>${esc(i?.nome||"(produto excluído)")}</b><br><span class="mute">${fmt(x.qtd)} ${esc(i?.un||"")} · ${x.tipo==="saida"?esc(obraN(x.obra)):x.tipo==="entrada"?"entrada":"ajuste"} · ${dBR(x.data)}${x.usuario?" · "+esc(x.usuario):""}</span></div><button class="lnk" data-dm="${esc(x.id)}">Desfazer</button></div>`}).join("")||'<div class="empty">Nenhum lançamento ainda. Toque em Bipar produto para começar.</div>'}
+$("#ultimos").onclick=e=>{const id=e.target.dataset.dm;if(!id)return;if(e.target.dataset.sure){del("movs",id);toast("Lançamento desfeito")}else{e.target.dataset.sure=1;e.target.textContent="Confirmar?"}};
+
+// ---- escolher produto (entrada/saída sem código) ----
+const card=(i,acts)=>{const r=SAL[i.id]||{q:0,cm:0},min=+i.min||0,lo=r.q<min,pct=min?Math.min(100,r.q/(min*2)*100):(r.q>0?100:0);
+  return `<div><span class="tagc">${esc(curta(catOf(i)))}</span>${lo?'<span class="tagc low">repor</span>':''}<br><b>${esc(i.nome)}</b>${i.local?'<br><span class="mute">'+esc(i.local)+'</span>':''}</div><div class="q">${fmt(r.q)} <small>${esc(i.un)}</small></div><div class="meter"><i class="${lo?"low":""}" style="width:${Math.max(2,pct)}%"></i></div>${acts||""}`};
+const filtra=(q,c)=>S.itens.filter(i=>(!c||catOf(i)===c)&&(!q||(i.nome+" "+(i.cod||"")+" "+(i.forn||"")).toLowerCase().includes(q))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+function rEscolher(){chips($("#pCats"),pCat,true);const L=filtra($("#pBusca").value.toLowerCase(),pCat);
+  $("#pLista").innerHTML=L.map(i=>`<button type="button" class="item" data-p="${esc(i.id)}">${card(i)}</button>`).join("")||'<div class="empty">Nenhum produto. Use + Produto novo.</div>'}
+$("#pBusca").oninput=rEscolher;$("#pCats").onclick=e=>{if(e.target.dataset.c===undefined)return;pCat=e.target.dataset.c;rEscolher()};
+$("#pLista").onclick=e=>{const b=e.target.closest("[data-p]");if(b){bTipo=modo;abrirBip(itemN(b.dataset.p))}};
+$("#pNovo").onclick=()=>vincular("");
+
+// ---- estoque ----
+function rLista(){chips($("#eCats"),eCat,true);
+  if(!S.itens.length){$("#lista").innerHTML=`<div class="empty"><p>Nenhum produto cadastrado ainda.</p><p>O jeito mais rápido é bipar os produtos: o cadastro se forma sozinho.</p><p><button class="btn" id="addComuns" type="button">Ou adicionar 16 itens comuns de marcenaria</button></p></div>`;$("#addComuns").onclick=addComuns;return}
+  const L=filtra($("#busca").value.toLowerCase(),eCat);
+  $("#lista").innerHTML=L.map(i=>`<div class="item" style="cursor:default">${card(i,`<div class="acts"><button class="btn p" data-m="${esc(i.id)}">Lançar</button><button class="btn" data-e="${esc(i.id)}">Editar</button><button class="btn" data-et="I:${esc(i.id)}">Etiqueta</button></div>`)}</div>`).join("")||'<div class="empty">Nada encontrado.</div>'}
+$("#busca").oninput=rLista;$("#eCats").onclick=e=>{if(e.target.dataset.c===undefined)return;eCat=e.target.dataset.c;rLista()};
+$("#lista").onclick=e=>{const t=e.target;if(t.dataset.et)marcarEtq(t.dataset.et);if(t.dataset.e)abrirItem(t.dataset.e);if(t.dataset.m)abrirBip(itemN(t.dataset.m))};
+function addComuns(){for(const [nome,cat,un,min] of COMUNS)put("itens",{id:uid(),nome,cat,un,min,cod:"",local:"",forn:""});toast("Itens comuns adicionados")}
+$("#iCat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+function abrirItem(id){editId=id;const i=itemN(id)||{nome:"",cat:CATS[0],un:"un",min:0};$("#dItemT").textContent=id?"Editar produto":"Novo produto";
+  $("#iNome").value=i.nome;$("#iCat").value=catOf(i);$("#iUn").value=i.un;$("#iMin").value=i.min||0;$("#iCod").value=i.cod||"";$("#iLocal").value=i.local||"";$("#iForn").value=i.forn||"";$("#iDel").hidden=!id;abrir("#mItem")}
+$("#novoItem").onclick=()=>abrirItem(null);
+$("#fItem").onsubmit=e=>{e.preventDefault();put("itens",{id:editId||uid(),nome:$("#iNome").value.trim(),cat:$("#iCat").value,un:$("#iUn").value,min:+$("#iMin").value||0,cod:$("#iCod").value.trim(),local:$("#iLocal").value.trim(),forn:$("#iForn").value.trim()});fechar("#mItem");toast("Produto salvo")};
+$("#iDel").onclick=()=>{if(S.movs.some(m=>m.item===editId)){toast("Este produto tem lançamentos; desfaça-os antes de excluir.");return}del("itens",editId);fechar("#mItem");toast("Produto excluído")};
+
+// ---- tela de quantidade (depois de bipar ou escolher) ----
+function setBTipo(t){bTipo=t;ls.set("est.btipo",t);for(const b of $("#bTipo").children)b.setAttribute("aria-pressed",b.dataset.t===t);$("#bObraW").hidden=t!=="saida";$("#bCustoW").hidden=t!=="entrada";$("#bDocW").hidden=t!=="entrada"}
+$("#bTipo").onclick=e=>{if(e.target.dataset.t)setBTipo(e.target.dataset.t)};
+document.querySelector("#mBip .qty").onclick=e=>{const d=+e.target.dataset.d;if(!d)return;const q=$("#bQtd");q.value=Math.max(0,(+q.value||0)+d)||"";};
+function abrirBip(i){if(!i)return;bItem=i;SAL=calc();const r=SAL[i.id]||{q:0};$("#bNome").textContent=i.nome;$("#bInfo").textContent=`Saldo atual: ${fmt(r.q)} ${i.un} · ${curta(catOf(i))}`;
+  const ob=obrasAbertas();$("#bObra").innerHTML='<option value="">Escolha a obra…</option>'+ob.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join("");
+  const lo=bUlt||ls.get("est.bobra");if(lo&&ob.some(o=>o.id===lo))$("#bObra").value=lo;
+  $("#bQtd").value="";$("#bCusto").value="";$("#bDoc").value="";setBTipo(bTipo);abrir("#mBip");setTimeout(()=>$("#bQtd").focus(),60)}
+$("#fBip").onsubmit=e=>{e.preventDefault();const qtd=+$("#bQtd").value;if(!bItem||!qtd)return;
+  if(bTipo==="saida"&&!$("#bObra").value){toast(S.obras.length?"Escolha a obra":"Cadastre a obra em Obras primeiro");return}
+  if(bTipo==="saida"){bUlt=$("#bObra").value;ls.set("est.bobra",bUlt)}
+  put("movs",{id:uid(),tipo:bTipo,item:bItem.id,qtd,custo:bTipo==="entrada"?(+$("#bCusto").value||0):0,obra:bTipo==="saida"?$("#bObra").value:"",data:hoje(),doc:bTipo==="entrada"?$("#bDoc").value.trim():"",obs:"",ts:new Date().toISOString(),usuario:QUEM});
+  fechar("#mBip");toast(`${bTipo==="entrada"?"Entrada":"Saída"} registrada: ${fmt(qtd)} ${bItem.un} · ${bItem.nome}`);if(vista==="escolher")go("inicio")};
+
+// ---- código novo / produto novo ----
+function vincular(v){vCodigo=v;$("#vTit").textContent=v?"Código novo":"Produto novo";
+  $("#vTxt").textContent=v?`O código ${v} ainda não está no cadastro. Diga que produto é este; das próximas vezes ele será reconhecido direto.`:"Cadastre o produto para lançar.";
+  $("#vItemW").hidden=!v||!S.itens.length;
+  $("#vItem").innerHTML='<option value="">+ Cadastrar produto novo</option>'+[...S.itens].sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(i=>`<option value="${esc(i.id)}">${esc(i.nome)}${i.cod?" (código atual: "+esc(i.cod)+")":""}</option>`).join("");
+  $("#vNome").value="";vCat=pCat||CATS[0];chips($("#vCats"),vCat,false);vNovo();abrir("#mVinc");setTimeout(()=>$("#vNome").focus(),60)}
+function vNovo(){const n=!$("#vItem").value;document.querySelectorAll(".vNovo").forEach(e=>e.hidden=!n);$("#vNome").required=n}
+$("#vItem").onchange=vNovo;$("#vCats").onclick=e=>{if(e.target.dataset.c===undefined)return;vCat=e.target.dataset.c;chips($("#vCats"),vCat,false);$("#vUn").value=vCat==="Material · Chapas"?"chapa":vCat==="Material · Fitas de borda"?"m":$("#vUn").value};
+$("#fVinc").onsubmit=e=>{e.preventDefault();let i=itemN($("#vItem").value);
+  if(i)i={...i,cod:vCodigo};else i={id:uid(),nome:$("#vNome").value.trim(),cat:vCat,un:$("#vUn").value,min:0,cod:vCodigo,local:"",forn:""};
+  put("itens",i);fechar("#mVinc");if(vista==="escolher")bTipo=modo;abrirBip(i)};
+
+// ---- leitura de código ----
+function lerCodigo(raw){const v=String(raw||"").trim();if(!v)return;
+  if(/^S:/i.test(v)){const s=S.sobras.find(x=>x.id===v.slice(2));if(s){S.foco=s.id;go("sobras");rSobras();toast(sim(s.usada)?"Esta sobra já foi usada":"Sobra encontrada");return}}
+  const id=/^I:/i.test(v)?v.slice(2):null,lv=v.toLowerCase();
+  const i=S.itens.find(x=>id?x.id===id:(String(x.cod||"").toLowerCase()===lv||x.id===v));
+  if(i){abrirBip(i);return}
+  vincular(v)}
+$("#scan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lerCodigo(e.target.value);e.target.value=""}});
+const loadLib=(src,g)=>window[g]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let DIAG="";
+async function decodificar(f){let bmp;
+  try{bmp=await createImageBitmap(f)}catch(_){bmp=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error("imagem"));im.src=URL.createObjectURL(f)})}
+  const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;DIAG=`foto ${W}×${H}`;
+  if("BarcodeDetector" in window){try{const r=await new BarcodeDetector({formats:["qr_code","code_128","ean_13","ean_8","upc_a","upc_e","code_39","itf"]}).detect(bmp);if(r[0])return r[0].rawValue}catch(_){}}
+  try{await loadLib(ZXURL,"ZXing")}catch(_){DIAG+=" · leitor não carregou (internet?)";return null}
+  const Z=window.ZXing,hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);const rd=new Z.MultiFormatReader();rd.setHints(hints);
+  const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});let n=0;
+  for(const fr of [1,.7,.45])for(const max of [1400,2200,900])for(const rot of [0,90]){
+    const sw=W*fr,sh=H*fr,sx=(W-sw)/2,sy=(H-sh)/2,k=Math.min(1,max/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k);
+    c.width=rot?h:w;c.height=rot?w:h;x.setTransform(1,0,0,1,0,0);if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(bmp,sx,sy,sw,sh,0,0,w,h);n++;
+    try{const r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))));if(r)return r.getText()}catch(_){}
+    await new Promise(r=>setTimeout(r,0))}
+  DIAG+=` · ${n} tentativas sem achar o código`;return null}
+function digitar(){$("#dCod").value="";$("#dDiag").textContent=DIAG;abrir("#mDig");setTimeout(()=>$("#dCod").focus(),60)}
+$("#fDig").onsubmit=e=>{e.preventDefault();const v=$("#dCod").value.replace(/\s/g,"");if(!v)return;fechar("#mDig");lerCodigo(v)};
+const ZXURL="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";let scanOn=false,scanStream=null,scanTimer=null;
+function bipe(){try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}try{const A=new (window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=1650;g.gain.value=.15;o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.12)}catch(_){}}
+function pararScanner(){scanOn=false;clearTimeout(scanTimer);try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(_){}scanStream=null;try{$("#scVid").srcObject=null}catch(_){}}
+function achou(t){if(!scanOn)return;scanOn=false;bipe();pararScanner();fechar("#mScan");lerCodigo(t)}
+async function abrirScanner(){abrir("#mScan");$("#scMsg").textContent="Abrindo a câmera…";
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$("#scMsg").textContent="Câmera ao vivo indisponível aqui. Use Tirar foto.";return}
+  try{pararScanner();scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+    const v=$("#scVid");v.srcObject=scanStream;await v.play();scanOn=true;$("#scMsg").textContent="Aponte para o código de barras · ele lê sozinho";
+    let det=null;if("BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf","qr_code"]})}catch(_){}}
+    let Z=null,rd=null;if(!det){await loadLib(ZXURL,"ZXing");Z=window.ZXing;const h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);rd=new Z.MultiFormatReader();rd.setHints(h)}
+    const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});let k=0;
+    const passo=async()=>{if(!scanOn)return;const W=v.videoWidth,H=v.videoHeight;
+      if(W){try{if(det){const r=await det.detect(v);if(r[0])return achou(r[0].rawValue)}
+        else{const fr=[.9,.6][k++%2],sw=W*fr,sh=H*fr*.7,cw=Math.min(1280,Math.round(sw));c.width=cw;c.height=Math.round(cw*sh/sw);
+          x.drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,c.width,c.height);
+          const r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))));if(r)return achou(r.getText())}}catch(_){}}
+      scanTimer=setTimeout(passo,120)};passo()}
+  catch(e){pararScanner();$("#scMsg").textContent="Não deu para abrir a câmera ao vivo"+(e&&e.name==="NotAllowedError"?" (permissão negada)":"")+". Use Tirar foto ou Digitar código."}}
+$("#bipar").onclick=abrirScanner;
+$("#scFim").onclick=()=>{pararScanner();fechar("#mScan")};
+$("#scDig").onclick=()=>{pararScanner();fechar("#mScan");digitar()};
+$("#cam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;pararScanner();fechar("#mScan");toast("Lendo código…");
+  try{const t=await decodificar(f);if(t){lerCodigo(t);return}}catch(_){}
+  digitar()};
+
+// ---- obras ----
+function consumo(oid){const by={};for(const x of S.movs)if(x.tipo==="saida"&&x.obra===oid){const b=by[x.item]||(by[x.item]={q:0,v:0});b.q+=+x.qtd;b.v+=x.valor||0}return by}
+function rObras(){if(!S.obras.length){$("#obrasL").innerHTML='<div class="empty">Cadastre aqui as obras em andamento. Toda saída de material vai para uma obra.</div>';return}
+  $("#obrasL").innerHTML=[...S.obras].sort((a,b)=>(sim(a.fechada)?1:0)-(sim(b.fechada)?1:0)||String(a.nome).localeCompare(b.nome)).map(o=>{const by=consumo(o.id),ks=Object.keys(by),tot=ks.reduce((a,k)=>a+by[k].v,0),sb=S.sobras.filter(s=>s.obra===o.id).length;
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0">${esc(o.nome)}</h2><span class="tagc">${o.tipo==="cc"?"Centro de custo":"Obra"}</span>${sim(o.fechada)?'<span class="tagc">encerrada</span>':''}<span class="mute">${esc(o.cli||"")}</span></div><div style="font:700 28px/1 'Barlow Condensed'">${brl(tot)}</div></div>
+    ${ks.length?`<div class="scroll"><table style="margin-top:10px"><thead><tr><th>Material consumido</th><th class="num">Qtd</th><th class="num">Valor</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(itemN(k)?.nome||"(excluído)")}</td><td class="num">${fmt(by[k].q)} ${esc(itemN(k)?.un||"")}</td><td class="num">${brl(by[k].v)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="mute">Nenhuma saída lançada para esta obra.</p>'}
+    <p class="mute">${sb} sobra(s) gerada(s) nesta obra.</p><button class="lnk" data-asana="${esc(o.id)}">Enviar resumo ao Asana</button> · <button class="lnk" data-fecha="${esc(o.id)}">${sim(o.fechada)?"Reabrir":"Encerrar"}</button></div>`}).join("")}
+$("#novaObra").onclick=()=>{$("#fObra").reset();abrir("#mObraD")};
+$("#fObra").onsubmit=e=>{e.preventDefault();put("obras",{id:uid(),nome:$("#oNome").value.trim(),cli:$("#oCli").value.trim(),tipo:$("#oTipo").value,fechada:false,asana:""});fechar("#mObraD");toast("Obra criada")};
+$("#obrasL").onclick=e=>{const t=e.target;if(t.dataset.fecha){const o=S.obras.find(x=>x.id===t.dataset.fecha);put("obras",{...o,fechada:!sim(o.fechada)})}if(t.dataset.asana)resumoAsana(t.dataset.asana)};
+
+// ---- sobras ----
+function rSelects(){const keep=(sel,html)=>{const v=sel.value;sel.innerHTML=html;if([...sel.options].some(o=>o.value===v))sel.value=v};
+  keep($("#sItem"),S.itens.filter(ehChapa).sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(i=>`<option value="${esc(i.id)}">${esc(i.nome)}</option>`).join("")||'<option value="">Cadastre uma chapa primeiro</option>');
+  keep($("#sObra"),'<option value="">— sem obra —</option>'+obrasAbertas().map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join(""))}
+function rSobras(){const q=$("#sBusca").value.toLowerCase(),mn=+$("#sMin").value||0;$("#sLimpa").hidden=!S.foco;
+  const L=S.sobras.filter(s=>!sim(s.usada)&&(!S.foco||s.id===S.foco)&&(!q||(itemN(s.item)?.nome||"").toLowerCase().includes(q))&&Math.min(+s.l,+s.c)>=mn).sort((a,b)=>b.l*b.c-a.l*a.c);
+  $("#tSobras").innerHTML=L.map(s=>`<tr><td>${esc(itemN(s.item)?.nome||"(excluído)")}${(+s.n||1)>1?` <span class="tagc">${esc(s.n)} peças</span>`:""}</td><td class="num">${fmt(s.l)} × ${fmt(s.c)}</td><td class="num">${fmt(s.l*s.c/1e6*(+s.n||1))}</td><td>${esc(obraN(s.obra))}<br><span class="mute">${dBR(s.data)}</span></td><td>${esc(s.local||"")}</td><td><button class="btn p" data-usa="${esc(s.id)}" style="min-height:40px">Usar</button> <button class="lnk" data-et="S:${esc(s.id)}">Etiqueta</button></td></tr>`).join("")||'<tr><td colspan="6" class="mute">Nenhuma sobra disponível com esse filtro.</td></tr>'}
+$("#sBusca").oninput=rSobras;$("#sMin").oninput=rSobras;
+$("#fSobra").onsubmit=e=>{e.preventDefault();if(!$("#sItem").value)return;const id=uid();SEL.add("S:"+id);
+  put("sobras",{id,item:$("#sItem").value,l:+$("#sL").value,c:+$("#sC").value,n:+$("#sN").value||1,obra:$("#sObra").value,local:$("#sLocal").value.trim(),data:hoje(),usada:false,usadaEm:"",obraUso:""});
+  $("#sL").value="";$("#sC").value="";$("#sN").value=1;toast("Sobra guardada · etiqueta já marcada em Etiquetas")};
+$("#sLimpa").onclick=()=>{S.foco=null;rSobras()};
+$("#tSobras").onclick=e=>{if(e.target.dataset.et){marcarEtq(e.target.dataset.et);return}const id=e.target.dataset.usa;if(!id)return;const s=S.sobras.find(x=>x.id===id);
+  if((+s.n||1)>1)put("sobras",{...s,n:s.n-1});else put("sobras",{...s,usada:true,usadaEm:hoje(),obraUso:bUlt});toast("Sobra baixada como usada")};
+
+// ---- saída de arquivos ----
+function mostrarTexto(t){const s=$("#saida");s.value=t;s.style.display="block";s.focus();s.select()}
+async function copiar(t){try{await navigator.clipboard.writeText(t);toast("Copiado")}catch(_){if(vista!=="gestao")go("gestao");mostrarTexto(t);toast("Selecionado abaixo: toque e copie")}}
+function baixar(nome,t,mime){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=nome;document.body.appendChild(a);a.click();a.remove();toast("Baixando "+nome+" · se nada acontecer, use Salvar no Drive")}catch(_){toast("Download bloqueado; use Salvar no Drive")}}
+async function drive(nome,t,mime,alvo){toast("Salvando no Drive…");try{const url=await call("salvarArquivo",nome,t,mime);const el=$(alvo);el.textContent="";const a=document.createElement("a");if(/^https:\/\//.test(url)){a.href=url;a.target="_blank";a.textContent="Abrir "+nome+" no Google Drive"}el.append("Arquivo salvo. ",a);toast("Salvo no Drive")}catch(e){toast("Erro: "+errMsg(e))}}
+
+// ---- etiquetas ZPL ----
+function marcarEtq(k){SEL.add(k);go("etiquetas");rEtiq()}
+function rEtiq(){const row=(k,t,sub)=>`<label class="ck"><input type="checkbox" data-k="${esc(k)}"${SEL.has(k)?" checked":""}><span>${esc(t)}<br><span class="mute">${esc(sub)}</span></span></label>`;
+  $("#eItens").innerHTML=[...S.itens].sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(i=>row("I:"+i.id,i.nome,[i.cod,i.local].filter(Boolean).join(" · ")||curta(catOf(i)))).join("")||'<p class="mute">Nenhum produto cadastrado.</p>';
+  $("#eSobras").innerHTML=S.sobras.filter(s=>!sim(s.usada)).map(s=>row("S:"+s.id,itemN(s.item)?.nome||"(excluído)",`${fmt(s.l)} × ${fmt(s.c)} mm${s.local?" · "+s.local:""}`)).join("")||'<p class="mute">Nenhuma sobra disponível.</p>';eInfo()}
+const eInfo=()=>$("#eInfo").textContent=SEL.size?`${SEL.size} etiqueta(s) marcada(s)`:"Marque abaixo o que imprimir.";
+$("#v-etiquetas").addEventListener("change",e=>{const k=e.target.dataset?.k;if(!k)return;e.target.checked?SEL.add(k):SEL.delete(k);eInfo()});
+$("#eLimpar").onclick=()=>{SEL.clear();rEtiq()};
+try{const c=JSON.parse(ls.get("est.etq")||"{}");if(c.w)$("#eW").value=c.w;if(c.h)$("#eH").value=c.h;if(c.dpi)$("#eDpi").value=c.dpi}catch(_){}
+for(const id of ["#eW","#eH","#eDpi"])$(id).addEventListener("change",()=>ls.set("est.etq",JSON.stringify({w:$("#eW").value,h:$("#eH").value,dpi:$("#eDpi").value})));
+const zc=s=>String(s??"").replace(/[\^~\\]/g," ");
+function zplTudo(){const W=+$("#eW").value||50,H=+$("#eH").value||30,d=(+$("#eDpi").value||203)/25.4,pw=Math.round(W*d),ll=Math.round(H*d),n=Math.max(1,Math.round(+$("#eN").value||1));
+  const m=Math.round(2*d),mag=Math.max(2,Math.min(10,Math.floor(Math.min(ll-2*m-10,pw*.36)/25))),x=m+mag*25+m+6,w=Math.max(40,pw-x-m),h1=Math.max(18,Math.round(ll*.12)),h3=Math.max(16,Math.round(ll*.09));
+  const lab=(qr,t,big,small)=>{const h2=Math.max(20,Math.min(Math.round(ll*.2),Math.floor(w/(Math.max(4,String(big).length)*.55))));
+    return `^XA^CI28^PW${pw}^LL${ll}^PQ${n}\n^FO${m},${m}^BQN,2,${mag}^FDMA,${zc(qr)}^FS\n^FO${x},${m}^A0N,${h1},${h1}^FB${w},2,2,L,0^FD${zc(t)}^FS\n^FO${x},${m+h1*2+10}^A0N,${h2},${h2}^FB${w},1,0,L,0^FD${zc(big)}^FS\n^FO${x},${ll-m-h3*2-4}^A0N,${h3},${h3}^FB${w},2,2,L,0^FD${zc(small)}^FS\n^XZ`};
+  const out=[];for(const k of SEL){const id=k.slice(2);
+    if(k[0]==="I"){const i=itemN(id);if(i)out.push(lab(i.cod||k,i.nome,i.cod||"#"+id.slice(-5),[curta(catOf(i)),i.local].filter(Boolean).join(" · ")))}
+    else{const s=S.sobras.find(z=>z.id===id);if(s)out.push(lab(k,"SOBRA · "+(itemN(s.item)?.nome||""),`${s.l} x ${s.c} mm`,[obraN(s.obra),dBR(s.data),s.local].filter(Boolean).join(" · ")))}}
+  return out.join("\n")}
+const temSel=()=>{if(!SEL.size)toast("Marque ao menos uma etiqueta");return SEL.size>0};
+$("#eCopiar").onclick=()=>temSel()&&copiar(zplTudo());
+$("#eBaixar").onclick=()=>temSel()&&baixar(`etiquetas-${hoje()}.zpl`,zplTudo(),"application/octet-stream");
+$("#eDrive").onclick=()=>temSel()&&drive(`etiquetas-${hoje()}.zpl`,zplTudo(),"text/plain","#eInfo");
+
+// ---- Conta Azul (CSV) ----
+function csv(){const de=$("#cDe").value,ate=$("#cAte").value,tp=$("#cTipo").value;calc();
+  const L=S.movs.filter(x=>x.tipo!=="ajuste"&&(tp==="todas"||x.tipo===tp)&&(!de||x.data>=de)&&(!ate||x.data<=ate)).sort((a,b)=>String(a.data).localeCompare(b.data));
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',n=v=>(+v||0).toFixed(2).replace(".",",");
+  const rows=[["Data","Tipo","Centro de custo","Produto","Categoria Conta Azul","Subgrupo","Quantidade","Unidade","Valor unitário","Valor total","Nota fiscal","Código","Registrado por"]];
+  for(const x of L){const i=itemN(x.item)||{};const c=i.nome?catOf(i):"";const vu=x.tipo==="entrada"?+x.custo||0:(x.valor||0)/(+x.qtd||1);rows.push([dBR(x.data),x.tipo==="entrada"?"Compra":"Consumo",obraN(x.obra),i.nome,CA[c]||"",curta(c),n(x.qtd),i.un,n(vu),n(vu*x.qtd),x.doc,i.cod,x.usuario])}
+  $("#cInfo").textContent=`${L.length} lançamento(s) no arquivo.`;
+  return "\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n")}
+const nomeCsv=()=>`estoque-${$("#cTipo").value}-${hoje()}.csv`;
+$("#cCopiar").onclick=()=>copiar(csv());
+$("#cBaixar").onclick=()=>baixar(nomeCsv(),csv(),"text/csv;charset=utf-8");
+$("#cDrive").onclick=()=>drive(nomeCsv(),csv(),"text/csv","#cInfo");
+
+// ---- Asana ----
+const aSt=t=>$("#aStatus").textContent=t;let projs=[];
+$("#aLoad").onclick=async()=>{aSt("Carregando projetos…");try{projs=await call("asanaProjetos");
+  $("#aProj").innerHTML='<option value="">Escolha o projeto…</option>'+projs.map(p=>`<option value="${esc(p.gid)}">${esc(p.name)}</option>`).join("");if(S.cfg.asanaProjeto)$("#aProj").value=S.cfg.asanaProjeto;aSt(`${projs.length} projetos carregados.`)}catch(e){aSt(errMsg(e))}};
+$("#aProj").onchange=()=>{const v=$("#aProj").value;S.cfg.asanaProjeto=v;call("salvar","Config",{id:"asanaProjeto",valor:v}).catch(e=>toast(errMsg(e)))};
+$("#aImport").onclick=()=>{if(!projs.length){toast("Carregue os projetos primeiro");return}const ja=new Set(S.obras.map(o=>String(o.asana)));let n=0;
+  for(const p of projs)if(!ja.has(String(p.gid))&&/obra/i.test(p.name)){put("obras",{id:uid(),nome:p.name.trim(),cli:"",tipo:"obra",fechada:false,asana:String(p.gid)});n++}
+  toast(n?`${n} obra(s) importada(s)`:"Nenhum projeto novo com 'obra' no nome")};
+$("#aCompra").onclick=async()=>{const proj=$("#aProj").value||S.cfg.asanaProjeto;if(!proj){toast("Carregue e escolha o projeto de compras");return}
+  const low=S.itens.filter(i=>(SAL[i.id]?.q||0)<(+i.min||0));if(!low.length){toast("Nenhum produto abaixo do mínimo");return}
+  const notes="Produtos abaixo do estoque mínimo:\n\n"+low.map(i=>{const q=SAL[i.id]?.q||0;return `• ${i.nome}: saldo ${fmt(q)} ${i.un}, mínimo ${fmt(i.min)}, sugestão comprar ${fmt(Math.max(i.min*2-q,0))} ${i.un}${i.forn?" ("+i.forn+")":""}`}).join("\n")+`\n\nGerado pelo app de estoque por ${QUEM||"—"}.`;
+  aSt("Criando tarefa…");try{await call("asanaTarefa",String(proj),`Compra de material – ${dBR(hoje())} (${low.length} itens)`,notes);aSt("Tarefa de compra criada no Asana.")}catch(e){aSt(errMsg(e))}};
+async function resumoAsana(oid){const o=S.obras.find(x=>x.id===oid),proj=String(o.asana||"")||$("#aProj").value||S.cfg.asanaProjeto;if(!proj){go("gestao");toast("Carregue e escolha um projeto do Asana primeiro");return}
+  const by=consumo(oid),ks=Object.keys(by),tot=ks.reduce((a,k)=>a+by[k].v,0);
+  const notes=`Consumo de material – ${o.nome}\n\n`+ks.map(k=>`• ${itemN(k)?.nome}: ${fmt(by[k].q)} ${itemN(k)?.un} = ${brl(by[k].v)}`).join("\n")+`\n\nTotal: ${brl(tot)}\nGerado pelo app de estoque em ${dBR(hoje())}.`;
+  toast("Enviando ao Asana…");try{await call("asanaTarefa",proj,`Consumo de material – ${o.nome}`,notes);toast("Resumo enviado ao Asana")}catch(e){toast(errMsg(e))}}
+
+// ---- login simples por PIN ----
+function pedirLogin(msg){$("#lNome").value=QUEM;$("#lErro").textContent=msg&&PIN?"PIN incorreto.":"";abrir("#mLogin")}
+$("#fLogin").onsubmit=async e=>{e.preventDefault();QUEM=$("#lNome").value.trim();PIN=$("#lPin").value.trim();$("#lErro").textContent="Verificando…";
+  try{const d=await call("tudo");ls.set("est.pin",PIN);ls.set("est.nome",QUEM);fechar("#mLogin");$("#quemInfo").textContent="Usuário neste aparelho: "+QUEM;aplicar(d)}catch(err){$("#lErro").textContent=/PIN/i.test(errMsg(err))?"PIN incorreto.":"Erro: "+errMsg(err)}};
+$("#sair").onclick=()=>{ls.del("est.pin");PIN="";pedirLogin()};
+
+// ---- início ----
+go("inicio");
+{const d=new Date();$("#cDe").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";$("#cAte").value=hoje()}
+render();$("#quemInfo").textContent="Usuário neste aparelho: "+(QUEM||"—");
+if(PIN&&QUEM)carregar();else pedirLogin();
+setInterval(()=>{if(PIN&&!document.querySelector(".modal.on")&&document.visibilityState==="visible")carregar()},30000);
+}
+</script>
+</body>
+</html>
