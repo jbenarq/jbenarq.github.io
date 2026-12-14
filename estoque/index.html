@@ -190,6 +190,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
   <div class="seg" id="bTipo" style="grid-column:1/-1"><button type="button" data-t="entrada">↓ Entrada</button><button type="button" data-t="saida">↑ Saída</button></div>
   <div style="grid-column:1/-1"><label for="bQtd">Quantidade</label><div class="qty" style="margin-top:4px"><button type="button" data-d="-1" aria-label="Menos um">−</button><input id="bQtd" type="number" step="any" min="0.0001" inputmode="decimal" required><button type="button" data-d="1" aria-label="Mais um">+</button></div></div>
   <label style="grid-column:1/-1" id="bObraW"><span id="bObraT">Para qual obra</span><select id="bObra"></select></label>
+  <label style="grid-column:1/-1" id="bCaisW"><span id="bCaisT">Cais</span><select id="bCais"><option value="">— sem cais —</option><option>Cais 1</option><option>Cais 2</option><option>Cais 3</option></select></label>
   <label class="ck" style="grid-column:1/-1" id="bEtqW"><input type="checkbox" id="bEtq"><span>Imprimir etiquetas com código de barras<br><span class="mute">uma por unidade, com o código e a obra de destino</span></span></label>
   <label id="bCustoW">Valor unitário (R$, opcional)<input id="bCusto" type="number" step="0.01" min="0" inputmode="decimal"></label>
   <label id="bDocW">Nota fiscal (opcional)<input id="bDoc"></label>
@@ -252,6 +253,8 @@ const CA={"Material · Chapas":"7.002 Material","Material · Ferragens":"7.002 M
 const LEG={"Chapas":"Material · Chapas","Ferragens":"Material · Ferragens","Fitas de borda":"Material · Fitas de borda","Colas":"Material · Colas","Acabamentos":"Material · Acabamentos","Consumíveis":"Ferramental","Outros":"Acessório"};
 const catOf=i=>LEG[i.cat]||(CATS.includes(i.cat)?i.cat:"Acessório"),curta=c=>c.replace("Material · ","");
 const ehChapa=i=>catOf(i)==="Material · Chapas";
+const caisDe=x=>/^Cais \d+$/.test(String(x.obs||""))?x.obs:"";
+function porCais(iid){const c={};for(const x of S.movs)if(x.item===iid&&caisDe(x)){const k=caisDe(x),q=+x.qtd||0;c[k]=(c[k]||0)+(x.tipo==="entrada"?q:x.tipo==="saida"?-q:0)}for(const k in c)if(Math.abs(c[k])<1e-9)delete c[k];return c}
 const COMUNS=[["MDF 15mm Branco TX 2F","Material · Chapas","chapa",4],["MDF 18mm Branco TX 2F","Material · Chapas","chapa",6],["MDF 6mm Branco 1F (fundo)","Material · Chapas","chapa",4],["MDF 18mm Cru","Material · Chapas","chapa",2],["Fita de borda 22mm Branco TX","Material · Fitas de borda","m",100],["Fita de borda 35mm Branco TX","Material · Fitas de borda","m",50],["Dobradiça 35mm reta c/ amortecedor","Material · Ferragens","par",20],["Corrediça telescópica 450mm","Material · Ferragens","par",10],["Parafuso 4,0x40 chato","Material · Ferragens","cx",2],["Puxador perfil alumínio","Material · Ferragens","m",6],["Cola de contato","Material · Colas","kg",2],["Cola PVA","Material · Colas","kg",2],["Cola hot melt (coladeira)","Material · Colas","kg",5],["Seladora","Material · Acabamentos","L",3],["Verniz PU","Material · Acabamentos","L",3],["Lixa 120","Ferramental","un",20]];
 const ABA={itens:"Itens",movs:"Movimentos",obras:"Obras",sobras:"Sobras"};
 const TIT={estoque:"Estoque",sobras:"Sobras",obras:"Obras",etiquetas:"Etiquetas",gestao:"Asana e Conta Azul",escolher:"Escolha o produto"};
@@ -313,7 +316,7 @@ function chips(el,sel,todos){const usados=CATS.filter(c=>S.itens.some(i=>catOf(i
 // ---- início: últimos lançamentos ----
 function rUltimos(){const L=[...S.movs].sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).slice(0,15);
   $("#ultimos").innerHTML=L.map(x=>{const i=itemN(x.item);const s={entrada:"+",saida:"−",ajuste:"±"}[x.tipo]||"";
-    return `<div class="lanc"><div class="sig ${esc(x.tipo)}">${s}</div><div><b>${esc(i?.nome||"(produto excluído)")}</b><br><span class="mute">${fmt(x.qtd)} ${esc(i?.un||"")} · ${x.tipo==="saida"?esc(obraN(x.obra)):x.tipo==="entrada"?"entrada":"ajuste"} · ${dBR(x.data)}${x.usuario?" · "+esc(x.usuario):""}</span></div><button class="lnk" data-dm="${esc(x.id)}">Desfazer</button></div>`}).join("")||'<div class="empty">Nenhum lançamento ainda. Toque em Bipar produto para começar.</div>'}
+    return `<div class="lanc"><div class="sig ${esc(x.tipo)}">${s}</div><div><b>${esc(i?.nome||"(produto excluído)")}</b><br><span class="mute">${fmt(x.qtd)} ${esc(i?.un||"")} · ${x.tipo==="saida"?esc(obraN(x.obra))+(caisDe(x)?" · "+esc(caisDe(x))+" → máquina":""):x.tipo==="entrada"?"entrada"+(caisDe(x)?" · "+esc(caisDe(x)):"")+(x.obra?" · p/ "+esc(obraN(x.obra)):""):"ajuste"} · ${dBR(x.data)}${x.usuario?" · "+esc(x.usuario):""}</span></div><button class="lnk" data-dm="${esc(x.id)}">Desfazer</button></div>`}).join("")||'<div class="empty">Nenhum lançamento ainda. Toque em Bipar produto para começar.</div>'}
 $("#ultimos").onclick=e=>{const id=e.target.dataset.dm;if(!id)return;if(e.target.dataset.sure){del("movs",id);toast("Lançamento desfeito")}else{e.target.dataset.sure=1;e.target.textContent="Confirmar?"}};
 
 // ---- escolher produto (entrada/saída sem código) ----
@@ -342,18 +345,19 @@ $("#fItem").onsubmit=e=>{e.preventDefault();put("itens",{id:editId||uid(),nome:$
 $("#iDel").onclick=()=>{if(S.movs.some(m=>m.item===editId)){toast("Este produto tem lançamentos; desfaça-os antes de excluir.");return}del("itens",editId);fechar("#mItem");toast("Produto excluído")};
 
 // ---- tela de quantidade (depois de bipar ou escolher) ----
-function setBTipo(t){bTipo=t;ls.set("est.btipo",t);for(const b of $("#bTipo").children)b.setAttribute("aria-pressed",b.dataset.t===t);$("#bObraT").textContent=t==="saida"?"Para qual obra":"Obra / centro de custo de destino (opcional)";$("#bEtqW").hidden=t!=="entrada";$("#bCustoW").hidden=t!=="entrada";$("#bDocW").hidden=t!=="entrada"}
+function setBTipo(t){bTipo=t;ls.set("est.btipo",t);for(const b of $("#bTipo").children)b.setAttribute("aria-pressed",b.dataset.t===t);$("#bObraT").textContent=t==="saida"?"Para qual obra":"Obra / centro de custo de destino (opcional)";$("#bEtqW").hidden=t!=="entrada";$("#bCaisT").textContent=t==="saida"?"Sai de qual cais (para a máquina)":"Cais de chegada";if(bItem){const pc=porCais(bItem.id),ks=Object.keys(pc).filter(k=>pc[k]>0).sort((a,b)=>pc[b]-pc[a]);$("#bCais").value=t==="saida"?(ks[0]||""):(ls.get("est.bcais")||"");if(t==="saida"){const ul=[...S.movs].filter(x=>x.item===bItem.id&&x.tipo==="entrada"&&x.obra&&obrasAbertas().some(o=>o.id===x.obra)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0];if(ul)$("#bObra").value=ul.obra}}$("#bCustoW").hidden=t!=="entrada";$("#bDocW").hidden=t!=="entrada"}
 $("#bTipo").onclick=e=>{if(e.target.dataset.t)setBTipo(e.target.dataset.t)};
 document.querySelector("#mBip .qty").onclick=e=>{const d=+e.target.dataset.d;if(!d)return;const q=$("#bQtd");q.value=Math.max(0,(+q.value||0)+d)||"";};
-function abrirBip(i){if(!i)return;bItem=i;SAL=calc();const r=SAL[i.id]||{q:0};$("#bNome").textContent=i.nome;$("#bInfo").textContent=`Saldo atual: ${fmt(r.q)} ${i.un} · ${curta(catOf(i))}`;
+function abrirBip(i){if(!i)return;bItem=i;SAL=calc();const r=SAL[i.id]||{q:0};$("#bNome").textContent=i.nome;const pc=porCais(i.id),pcs=Object.keys(pc).sort().map(k=>`${k}: ${fmt(pc[k])}`).join(" · ");$("#bInfo").textContent=`Saldo atual: ${fmt(r.q)} ${i.un} · ${curta(catOf(i))}${pcs?" · "+pcs:""}`;
   const ob=obrasAbertas();$("#bObra").innerHTML='<option value="">Escolha a obra…</option>'+ob.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join("");
   const lo=bUlt||ls.get("est.bobra");if(lo&&ob.some(o=>o.id===lo))$("#bObra").value=lo;
   $("#bQtd").value="";$("#bCusto").value="";$("#bDoc").value="";$("#bEtq").checked=ehChapa(i);setBTipo(bTipo);abrir("#mBip");setTimeout(()=>$("#bQtd").focus(),60)}
 $("#fBip").onsubmit=e=>{e.preventDefault();const qtd=+$("#bQtd").value;if(!bItem||!qtd)return;
   if(bTipo==="saida"&&!$("#bObra").value){toast(S.obras.length?"Escolha a obra":"Cadastre a obra em Obras primeiro");return}
   if(bTipo==="saida"){bUlt=$("#bObra").value;ls.set("est.bobra",bUlt)}
-  const mid=uid();put("movs",{id:mid,tipo:bTipo,item:bItem.id,qtd,custo:bTipo==="entrada"?(+$("#bCusto").value||0):0,obra:$("#bObra").value,data:hoje(),doc:bTipo==="entrada"?$("#bDoc").value.trim():"",obs:"",ts:new Date().toISOString(),usuario:QUEM});
-  fechar("#mBip");toast(`${bTipo==="entrada"?"Entrada":"Saída"} registrada: ${fmt(qtd)} ${bItem.un} · ${bItem.nome}`);if(bTipo==="entrada"&&$("#bEtq").checked){const k="E:"+mid;SEL.add(k);COP[k]=Math.min(500,Math.max(1,Math.round(qtd)));go("etiquetas");rEtiq();toast("Entrada registrada · gere as etiquetas abaixo");return}
+  if(bTipo==="entrada")ls.set("est.bcais",$("#bCais").value);
+  const mid=uid();put("movs",{id:mid,tipo:bTipo,item:bItem.id,qtd,custo:bTipo==="entrada"?(+$("#bCusto").value||0):0,obra:$("#bObra").value,data:hoje(),doc:bTipo==="entrada"?$("#bDoc").value.trim():"",obs:$("#bCais").value,ts:new Date().toISOString(),usuario:QUEM});
+  fechar("#mBip");toast(`${bTipo==="entrada"?"Entrada":"Saída"} registrada: ${fmt(qtd)} ${bItem.un} · ${bItem.nome}${$("#bCais").value?(bTipo==="saida"?" · "+$("#bCais").value+" → máquina":" · "+$("#bCais").value):""}`);if(bTipo==="entrada"&&$("#bEtq").checked){const k="E:"+mid;SEL.add(k);COP[k]=Math.min(500,Math.max(1,Math.round(qtd)));go("etiquetas");rEtiq();toast("Entrada registrada · gere as etiquetas abaixo");return}
   if(vista==="escolher")go("inicio")};
 
 // ---- código novo / produto novo ----
@@ -454,7 +458,7 @@ async function drive(nome,t,mime,alvo){toast("Salvando no Drive…");try{const u
 const COP={};
 function marcarEtq(k){SEL.add(k);go("etiquetas");rEtiq()}
 function rEtiq(){const row=(k,t,sub)=>`<label class="ck"><input type="checkbox" data-k="${esc(k)}"${SEL.has(k)?" checked":""}><span>${esc(t)}<br><span class="mute">${esc(sub)}</span></span></label>`;
-  const ent=[...SEL].filter(k=>k[0]==="E").map(k=>{const x=S.movs.find(m=>m.id===k.slice(2));const i=x&&itemN(x.item);return i?row(k,"Entrada: "+i.nome,`${COP[k]||1} etiqueta(s)${x.obra?" · destino "+obraN(x.obra):""}`):""}).join("");
+  const ent=[...SEL].filter(k=>k[0]==="E").map(k=>{const x=S.movs.find(m=>m.id===k.slice(2));const i=x&&itemN(x.item);return i?row(k,"Entrada: "+i.nome,`${COP[k]||1} etiqueta(s)${x.obra?" · destino "+obraN(x.obra):""}${caisDe(x)?" · "+caisDe(x):""}`):""}).join("");
   $("#eItens").innerHTML=ent+[...S.itens].sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(i=>row("I:"+i.id,i.nome,[i.cod,i.local].filter(Boolean).join(" · ")||curta(catOf(i)))).join("")||'<p class="mute">Nenhum produto cadastrado.</p>';
   $("#eSobras").innerHTML=S.sobras.filter(s=>!sim(s.usada)).map(s=>row("S:"+s.id,itemN(s.item)?.nome||"(excluído)",`${fmt(s.l)} × ${fmt(s.c)} mm${s.local?" · "+s.local:""}`)).join("")||'<p class="mute">Nenhuma sobra disponível.</p>';eInfo()}
 const eInfo=()=>$("#eInfo").textContent=SEL.size?`${SEL.size} etiqueta(s) marcada(s)`:"Marque abaixo o que imprimir.";
@@ -471,7 +475,7 @@ function zplTudo(){const W=+$("#eW").value||50,H=+$("#eH").value||30,d=(+$("#eDp
     return `^XA^CI28^PW${pw}^LL${ll}^PQ${q||n}\n^FO${m},${m}^A0N,${h1},${h1}^FB${pw-2*m},2,2,L,0^FD${zc(t)}^FS\n^BY${mw}^FO${Math.max(m,Math.round((pw-bw)/2))},${y}^BCN,${bh},Y,N,N,A^FD${zc(cod)}^FS\n^FO${m},${ll-m-h3}^A0N,${h3},${h3}^FB${pw-2*m},1,0,L,0^FD${zc(small)}^FS\n^XZ`};
   const out=[];for(const k of SEL){const id=k.slice(2);
     if(k[0]==="I"){const i=itemN(id);if(i)out.push(i.cod?bar(String(i.cod),i.nome,[curta(catOf(i)),i.local].filter(Boolean).join(" · ")):lab(k,i.nome,"#"+id.slice(-5),[curta(catOf(i)),i.local].filter(Boolean).join(" · ")))}
-    else if(k[0]==="E"){const x=S.movs.find(z=>z.id===id),i=x&&itemN(x.item);if(i)out.push(bar(String(i.cod||"I:"+i.id),i.nome,[x.obra?"Destino: "+obraN(x.obra):"Estoque",dBR(x.data),x.doc?"NF "+x.doc:""].filter(Boolean).join(" · "),COP[k]))}
+    else if(k[0]==="E"){const x=S.movs.find(z=>z.id===id),i=x&&itemN(x.item);if(i)out.push(bar(String(i.cod||"I:"+i.id),i.nome,[x.obra?"Destino: "+obraN(x.obra):"Estoque",caisDe(x),dBR(x.data),x.doc?"NF "+x.doc:""].filter(Boolean).join(" · "),COP[k]))}
     else{const s=S.sobras.find(z=>z.id===id);if(s)out.push(lab(k,"SOBRA · "+(itemN(s.item)?.nome||""),`${s.l} x ${s.c} mm`,[obraN(s.obra),dBR(s.data),s.local].filter(Boolean).join(" · ")))}}
   return out.join("\n")}
 const temSel=()=>{if(!SEL.size)toast("Marque ao menos uma etiqueta");return SEL.size>0};
