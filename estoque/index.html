@@ -370,14 +370,16 @@ function vincular(v){vCodigo=v;$("#vTit").textContent=v?"Código novo":"Produto 
 function vNovo(){const n=!$("#vItem").value;document.querySelectorAll(".vNovo").forEach(e=>e.hidden=!n);$("#vNome").required=n}
 $("#vItem").onchange=vNovo;$("#vCats").onclick=e=>{if(e.target.dataset.c===undefined)return;vCat=e.target.dataset.c;chips($("#vCats"),vCat,false);$("#vUn").value=vCat==="Material · Chapas"?"chapa":vCat==="Material · Fitas de borda"?"m":$("#vUn").value};
 $("#fVinc").onsubmit=e=>{e.preventDefault();let i=itemN($("#vItem").value);
-  if(i)i={...i,cod:vCodigo};else i={id:uid(),nome:$("#vNome").value.trim(),cat:vCat,un:$("#vUn").value,min:0,cod:vCodigo,local:"",forn:""};
+  if(i)i={...i,cod:[...new Set([...String(i.cod||"").split(/\s*[\/;,]\s*/).filter(Boolean),vCodigo])].join(" / ")};else i={id:uid(),nome:$("#vNome").value.trim(),cat:vCat,un:$("#vUn").value,min:0,cod:vCodigo,local:"",forn:""};
   put("itens",i);fechar("#mVinc");if(vista==="escolher")bTipo=modo;abrirBip(i)};
 
 // ---- leitura de código ----
+// um produto pode ter vários códigos no campo cod, separados por " / " (EAN de fábrica + código de cada fornecedor)
+const codsDe=x=>String(x.cod||"").toLowerCase().split(/\s*[\/;,]\s*/).filter(Boolean),cod1=x=>String(x.cod||"").split(/\s*[\/;,]\s*/)[0]||"";
 function lerCodigo(raw){const v=String(raw||"").trim();if(!v)return;
   if(/^S:/i.test(v)){const s=S.sobras.find(x=>x.id===v.slice(2));if(s){S.foco=s.id;go("sobras");rSobras();toast(sim(s.usada)?"Esta sobra já foi usada":"Sobra encontrada");return}}
   const id=/^I:/i.test(v)?v.slice(2):null,lv=v.toLowerCase();
-  const i=S.itens.find(x=>id?x.id===id:(String(x.cod||"").toLowerCase()===lv||x.id===v));
+  const i=S.itens.find(x=>id?x.id===id:(codsDe(x).includes(lv)||x.id===v));
   if(i){abrirBip(i);return}
   vincular(v)}
 $("#scan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lerCodigo(e.target.value);e.target.value=""}});
@@ -475,8 +477,8 @@ function zplTudo(){const W=+$("#eW").value||50,H=+$("#eH").value||30,d=(+$("#eDp
   const bar=(cod,t,small,q)=>{const h1=Math.max(18,Math.round(ll*.12)),y=m+h1*2+6,L=/^\d+$/.test(cod)?Math.ceil(cod.length/2):cod.length,mw=Math.max(1,Math.min(3,Math.floor((pw-2*m)/((L+3)*11+35)))),bw=((L+3)*11+35)*mw,bh=Math.max(30,ll-y-h3-m-34);
     return `^XA^CI28^PW${pw}^LL${ll}^PQ${q||n}\n^FO${m},${m}^A0N,${h1},${h1}^FB${pw-2*m},2,2,L,0^FD${zc(t)}^FS\n^BY${mw}^FO${Math.max(m,Math.round((pw-bw)/2))},${y}^BCN,${bh},Y,N,N,A^FD${zc(cod)}^FS\n^FO${m},${ll-m-h3}^A0N,${h3},${h3}^FB${pw-2*m},1,0,L,0^FD${zc(small)}^FS\n^XZ`};
   const out=[];for(const k of SEL){const id=k.slice(2);
-    if(k[0]==="I"){const i=itemN(id);if(i)out.push(i.cod?bar(String(i.cod),i.nome,[curta(catOf(i)),i.local].filter(Boolean).join(" · ")):lab(k,i.nome,"#"+id.slice(-5),[curta(catOf(i)),i.local].filter(Boolean).join(" · ")))}
-    else if(k[0]==="E"){const x=S.movs.find(z=>z.id===id),i=x&&itemN(x.item);if(i)out.push(bar(String(i.cod||"I:"+i.id),i.nome,[x.obra?"Destino: "+obraN(x.obra):"Estoque",caisDe(x),dBR(x.data),x.doc?"NF "+x.doc:""].filter(Boolean).join(" · "),COP[k]))}
+    if(k[0]==="I"){const i=itemN(id);if(i)out.push(i.cod?bar(cod1(i),i.nome,[curta(catOf(i)),i.local].filter(Boolean).join(" · ")):lab(k,i.nome,"#"+id.slice(-5),[curta(catOf(i)),i.local].filter(Boolean).join(" · ")))}
+    else if(k[0]==="E"){const x=S.movs.find(z=>z.id===id),i=x&&itemN(x.item);if(i)out.push(bar(cod1(i)||"I:"+i.id,i.nome,[x.obra?"Destino: "+obraN(x.obra):"Estoque",caisDe(x),dBR(x.data),x.doc?"NF "+x.doc:""].filter(Boolean).join(" · "),COP[k]))}
     else{const s=S.sobras.find(z=>z.id===id);if(s)out.push(lab(k,"SOBRA · "+(itemN(s.item)?.nome||""),`${s.l} x ${s.c} mm`,[obraN(s.obra),dBR(s.data),s.local].filter(Boolean).join(" · ")))}}
   return out.join("\n")}
 const temSel=()=>{if(!SEL.size)toast("Marque ao menos uma etiqueta");return SEL.size>0};
