@@ -118,7 +118,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
       <label>Comprimento (mm)<input id="sC" type="number" min="1" inputmode="numeric" required></label>
       <label>Peças iguais<input id="sN" type="number" min="1" value="1" inputmode="numeric"></label>
       <label>Veio da obra<select id="sObra"></select></label>
-      <label style="grid-column:1/-1">Onde está<input id="sLocal" placeholder="ex.: rack B, nível 2"></label>
+      <label style="grid-column:1/-1">Onde está<input id="sLocal" list="sLocais" value="Cais de sobras" placeholder="ex.: Cais de sobras"><datalist id="sLocais"><option>Cais de sobras</option><option>Cais 1</option><option>Cais 2</option><option>Cais 3</option></datalist></label>
       <div style="grid-column:1/-1"><button class="btn p big-ok" type="submit">Guardar sobra</button></div>
     </form>
   </div>
@@ -195,6 +195,13 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>*{mar
   <label id="bCustoW">Valor unitário (R$, opcional)<input id="bCusto" type="number" step="0.01" min="0" inputmode="decimal"></label>
   <label id="bDocW">Nota fiscal (opcional)<input id="bDoc"></label>
   <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:10px"><button class="btn" type="button" data-close style="min-height:64px">Cancelar</button><button class="btn p big-ok" type="submit">Registrar</button></div>
+</form></div>
+
+<div class="modal" id="mUsa"><form id="fUsa" class="grid">
+  <h2 style="grid-column:1/-1;font-size:28px">Usar sobra</h2>
+  <p style="grid-column:1/-1;margin:0" id="uTxt"></p>
+  <label style="grid-column:1/-1">Para qual obra<select id="uObra" required></select></label>
+  <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-close>Cancelar</button><button class="btn p" type="submit">Dar baixa</button></div>
 </form></div>
 
 <div class="modal" id="mVinc"><form id="fVinc" class="grid">
@@ -377,7 +384,7 @@ $("#fVinc").onsubmit=e=>{e.preventDefault();let i=itemN($("#vItem").value);
 // um produto pode ter vários códigos no campo cod, separados por " / " (EAN de fábrica + código de cada fornecedor)
 const codsDe=x=>String(x.cod||"").toLowerCase().split(/\s*[\/;,]\s*/).filter(Boolean),cod1=x=>String(x.cod||"").split(/\s*[\/;,]\s*/)[0]||"";
 function lerCodigo(raw){const v=String(raw||"").trim();if(!v)return;
-  if(/^S:/i.test(v)){const s=S.sobras.find(x=>x.id===v.slice(2));if(s){S.foco=s.id;go("sobras");rSobras();toast(sim(s.usada)?"Esta sobra já foi usada":"Sobra encontrada");return}}
+  if(/^S:/i.test(v)){const s=S.sobras.find(x=>x.id===v.slice(2));if(s){S.foco=s.id;go("sobras");rSobras();if(sim(s.usada))toast("Esta sobra já foi usada");else abrirUsa(s);return}}
   const id=/^I:/i.test(v)?v.slice(2):null,lv=v.toLowerCase();
   const i=S.itens.find(x=>id?x.id===id:(codsDe(x).includes(lv)||x.id===v));
   if(i){abrirBip(i);return}
@@ -446,10 +453,18 @@ function rSobras(){const q=$("#sBusca").value.toLowerCase(),mn=+$("#sMin").value
 $("#sBusca").oninput=rSobras;$("#sMin").oninput=rSobras;
 $("#fSobra").onsubmit=e=>{e.preventDefault();if(!$("#sItem").value)return;const id=uid();SEL.add("S:"+id);
   put("sobras",{id,item:$("#sItem").value,l:+$("#sL").value,c:+$("#sC").value,n:+$("#sN").value||1,obra:$("#sObra").value,local:$("#sLocal").value.trim(),data:hoje(),usada:false,usadaEm:"",obraUso:""});
-  $("#sL").value="";$("#sC").value="";$("#sN").value=1;toast("Sobra guardada · etiqueta já marcada em Etiquetas")};
+  $("#sL").value="";$("#sC").value="";$("#sN").value=1;go("etiquetas");rEtiq();toast("Sobra guardada · imprima a etiqueta e cole na peça")};
 $("#sLimpa").onclick=()=>{S.foco=null;rSobras()};
-$("#tSobras").onclick=e=>{if(e.target.dataset.et){marcarEtq(e.target.dataset.et);return}const id=e.target.dataset.usa;if(!id)return;const s=S.sobras.find(x=>x.id===id);
-  if((+s.n||1)>1)put("sobras",{...s,n:s.n-1});else put("sobras",{...s,usada:true,usadaEm:hoje(),obraUso:bUlt});toast("Sobra baixada como usada")};
+$("#tSobras").onclick=e=>{if(e.target.dataset.et){marcarEtq(e.target.dataset.et);return}const id=e.target.dataset.usa;if(!id)return;abrirUsa(S.sobras.find(x=>x.id===id))};
+// usar sobra: pergunta a obra e dá baixa (pelo botão Usar ou bipando a etiqueta da sobra)
+let uSobra=null;
+function abrirUsa(s){if(!s)return;uSobra=s;const i=itemN(s.item);
+  $("#uTxt").textContent=`${i?.nome||"Sobra"} · ${fmt(s.l)} × ${fmt(s.c)} mm${(+s.n||1)>1?" · "+s.n+" peças iguais (baixa 1)":""}${s.local?" · "+s.local:""}`;
+  $("#uObra").innerHTML='<option value="">Escolha a obra…</option>'+obrasAbertas().map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join("");
+  if(bUlt&&obrasAbertas().some(o=>o.id===bUlt))$("#uObra").value=bUlt;abrir("#mUsa")}
+$("#fUsa").onsubmit=e=>{e.preventDefault();const ob=$("#uObra").value,s=uSobra;if(!ob||!s)return;bUlt=ob;
+  if((+s.n||1)>1)put("sobras",{...s,n:s.n-1});else put("sobras",{...s,usada:true,usadaEm:hoje(),obraUso:ob});
+  fechar("#mUsa");S.foco=null;toast("Sobra baixada para "+obraN(ob))};
 
 // ---- saída de arquivos ----
 function mostrarTexto(t){const s=$("#saida");s.value=t;s.style.display="block";s.focus();s.select()}
